@@ -1,0 +1,99 @@
+# FLUX Product Placement LoRA Configuration
+# For training brand/product consistency in generated images
+
+[model_arguments]
+pretrained_model_name_or_path = "black-forest-labs/FLUX.1-dev"
+ae = "models/ae.safetensors"
+clip_l = "models/clip_l.safetensors"
+t5xxl = "models/t5xxl_fp16.safetensors"
+
+[dataset_arguments]
+train_data_dir = "./dataset"
+output_dir = "./output"
+output_name = "flux_product_lora"
+caption_extension = ".txt"
+resolution = [1024, 1024]
+enable_bucket = true
+min_bucket_reso = 512
+max_bucket_reso = 1536
+bucket_reso_steps = 64
+
+[network_arguments]
+network_module = "networks.lora_flux"
+network_dim = 48                  # Medium rank for products
+network_alpha = 24                # Half of dim
+network_train_unet_only = false   # Train CLIP for product recognition
+network_dropout = 0.08            # Moderate dropout
+
+[optimizer_arguments]
+optimizer_type = "prodigy"
+optimizer_args = [
+    "decouple=True",
+    "weight_decay=0.015",
+    "betas=[0.9,0.99]",
+    "d_coef=1.8",
+    "growth_rate=1.015"
+]
+learning_rate = 1.0
+lr_scheduler = "constant_with_warmup"
+lr_warmup_steps = 80
+
+[training_arguments]
+max_train_steps = 1500
+train_batch_size = 1
+gradient_accumulation_steps = 4   # Effective batch = 4
+gradient_checkpointing = true
+mixed_precision = "bf16"
+save_every_n_steps = 400
+sample_every_n_steps = 250
+seed = 42
+max_token_length = 225
+cache_latents = true
+cache_latents_to_disk = true
+cache_text_encoder_outputs = true
+cache_text_encoder_outputs_to_disk = true
+
+[sample_arguments]
+sample_prompts = [
+    "sks_product, product photography, white background, professional lighting",
+    "sks_product, lifestyle photo, person holding the product, natural setting",
+    "sks_product, advertisement style, dramatic lighting, premium feel"
+]
+sample_sampler = "euler"
+sample_steps = 28
+
+[advanced_arguments]
+min_snr_gamma = 5.0
+noise_offset = 0.03
+adaptive_noise_scale = 0.003
+timestep_sampling = "sigmoid"
+sigmoid_scale = 1.0
+model_prediction_type = "raw"
+discrete_flow_shift = 1.0
+
+# Dataset structure:
+# ./dataset/
+# ├── 35_sks_product/
+# │   ├── product_angle_01.jpg
+# │   ├── product_angle_01.txt
+# │   ├── product_lifestyle_01.jpg
+# │   ├── product_lifestyle_01.txt
+# │   └── ...
+#
+# Caption format:
+# "sks_product, [product name/description], product photography,
+#  [angle: front view/side view/top down], [background], [lighting]"
+#
+# Dataset tips for product placement:
+# - 15-30 images minimum
+# - Include multiple angles (front, side, 3/4, top)
+# - Mix isolated product shots with lifestyle/context images
+# - Consistent product appearance across all images
+# - Vary backgrounds and lighting conditions
+# - Include shots showing product scale (with hands/objects)
+#
+# Caption examples:
+# "sks_product, premium wireless headphones, product photography, 
+#  three-quarter view, white background, studio lighting"
+# "sks_product, premium wireless headphones, lifestyle photo, 
+#  person wearing headphones, office setting, natural light"

@@ -1,0 +1,69 @@
+# SDXL Face/Identity LoRA Configuration (Kohya)
+# For Stable Diffusion XL base model training
+
+[model_arguments]
+pretrained_model_name_or_path = "stabilityai/stable-diffusion-xl-base-1.0"
+# Or local: "/workspace/models/sd_xl_base_1.0.safetensors"
+vae = "madebyollin/sdxl-vae-fp16-fix"
+
+[dataset_arguments]
+train_data_dir = "./dataset"
+output_dir = "./output"
+output_name = "sdxl_face_lora"
+caption_extension = ".txt"
+resolution = [1024, 1024]
+enable_bucket = true
+min_bucket_reso = 512
+max_bucket_reso = 1536
+bucket_reso_steps = 64
+
+[network_arguments]
+network_module = "networks.lora"
+network_dim = 48                  # Lower than FLUX for SDXL
+network_alpha = 24                # Half of dim
+network_dropout = 0.05
+
+[optimizer_arguments]
+optimizer_type = "AdamW8bit"
+learning_rate = 1e-4
+lr_scheduler = "cosine_with_restarts"
+lr_warmup_steps = 100
+lr_scheduler_num_cycles = 3
+
+[training_arguments]
+max_train_steps = 1500
+train_batch_size = 1
+gradient_accumulation_steps = 4
+gradient_checkpointing = true
+mixed_precision = "bf16"
+save_every_n_steps = 400
+sample_every_n_steps = 200
+seed = 42
+max_token_length = 225
+cache_latents = true
+cache_latents_to_disk = true
+cache_text_encoder_outputs = true
+
+[sample_arguments]
+sample_prompts = [
+    "sks_person, portrait, photorealistic, 8k, detailed face",
+    "sks_person, casual photo, outdoor, natural lighting",
+    "sks_person, professional headshot, studio lighting"
+]
+sample_sampler = "euler"
+sample_steps = 25
+
+[advanced_arguments]
+min_snr_gamma = 5.0
+noise_offset = 0.0357
+
+# SDXL Caption Format (Tag-based works best):
+# "sks_person, 1woman, portrait, brown_hair, green_eyes, 
+#  looking_at_viewer, neutral_expression, white_background, 
+#  photorealistic, 8k, detailed"
+#
+# Include quality tags:
+# - photorealistic, 8k, detailed, high_resolution
+# - masterpiece, best_quality (for anime fine-tunes)
+#
+# Dataset structure same as FLUX

@@ -1,0 +1,153 @@
+# WAN 2.2 Video LoRA Configuration
+# For training video generation LoRAs (motion, character consistency in video)
+
+[model_arguments]
+pretrained_model_name_or_path = "Wan-AI/Wan2.2-T2V-14B"
+# Or local path to WAN 2.2 model
+vae_path = "models/wan_vae.safetensors"
+
+[dataset_arguments]
+train_data_dir = "./dataset"
+output_dir = "./output"
+output_name = "wan22_video_lora"
+caption_extension = ".txt"
+
+# Video-specific settings
+video_length = 16                 # Frames per clip
+video_sample_stride = 4           # Frame sampling stride
+resolution = [512, 512]           # Frame resolution
+
+[network_arguments]
+network_module = "networks.lora"
+network_dim = 32                  # Lower rank for video (memory constraints)
+network_alpha = 16
+network_train_unet_only = true    # Focus on motion/temporal layers
+network_dropout = 0.1
+
+[optimizer_arguments]
+optimizer_type = "AdamW8bit"
+learning_rate = 5e-5
+lr_scheduler = "cosine"
+lr_warmup_steps = 50
+
+[training_arguments]
+max_train_steps = 800
+train_batch_size = 1              # Video requires batch=1 typically
+gradient_accumulation_steps = 4   # Effective batch = 4
+gradient_checkpointing = true
+mixed_precision = "bf16"
+save_every_n_steps = 200
+sample_every_n_steps = 200
+seed = 42
+
+# Video-specific training args
+enable_temporal_attention_training = true
+temporal_attention_layers = "all"
+
+[sample_arguments]
+sample_prompts = [
+    "sks_motion, a person walking forward, smooth motion",
+    "sks_motion, dynamic camera movement, cinematic"
+]
+sample_frames = 16
+sample_fps = 8
+
+[advanced_arguments]
+noise_offset = 0.05
+min_snr_gamma = 5.0
+
+# ============================================
+# WAN 2.2 VIDEO LORA TYPES
+# ============================================
+#
+# 1. MOTION LORAS
+#    Train specific movements: walking, running, dancing, gestures
+#    Dataset: Video clips showing the motion consistently
+#    Trigger: motion_walk, motion_dance, etc.
+#
+# 2. CHARACTER CONSISTENCY LORAS  
+#    Maintain character appearance across video frames
+#    Dataset: Videos of the same character/person
+#    Trigger: sks_person (same as image LoRA)
+#
+# 3. CAMERA MOTION LORAS
+#    Train specific camera movements: pan, zoom, dolly
+#    Dataset: Videos with consistent camera motion
+#    Trigger: camera_pan, camera_zoom, etc.
+#
+# 4. STYLE LORAS (VIDEO)
+#    Apply visual style consistently across frames
+#    Dataset: Stylized video content
+#    Trigger: style_anime, style_cinematic, etc.
+#
+# ============================================
+# DATASET STRUCTURE
+# ============================================
+#
+# For VIDEO training, organize as:
+# ./dataset/
+# ├── 20_sks_motion/
+# │   ├── video_001.mp4
+# │   ├── video_001.txt  (caption describing the motion)
+# │   ├── video_002.mp4
+# │   ├── video_002.txt
+# │   └── ...
+#
+# OR for frame-extracted training:
+# ├── 20_sks_motion/
+# │   ├── clip_001/
+# │   │   ├── frame_0000.png
+# │   │   ├── frame_0001.png
+# │   │   └── ...
+# │   ├── clip_001.txt
+# │   └── ...
+#
+# ============================================
+# CAPTION FORMAT FOR VIDEO
+# ============================================
+#
+# Describe MOTION and TEMPORAL elements:
+#
+# Motion LoRA:
+# "sks_motion, person walking forward with natural gait, 
+#  arms swinging naturally, steady pace, side view"
+#
+# Character Video LoRA:
+# "sks_person, woman with brown hair talking to camera,
+#  natural head movements, indoor setting, medium shot"
+#
+# Camera Motion LoRA:
+# "camera_pan, smooth horizontal pan left to right,
+#  revealing landscape, steady motion, 3 seconds"
+#
+# Include:
+# - Motion trigger word
+# - Action/movement description
+# - Direction of motion
+# - Speed/pace
+# - Duration indicators
+# - Camera perspective
+#
+# ============================================
+# HARDWARE REQUIREMENTS
+# ============================================
+#
+# WAN 2.2 14B is VRAM intensive:
+# - Minimum: 40GB VRAM (A100 40GB)
+# - Recommended: 80GB VRAM (A100 80GB, H100)
+# - RTX 5090 (32GB): Requires aggressive optimization
+#
+# Memory optimization flags:
+# - gradient_checkpointing = true (required)
+# - mixed_precision = "bf16" (required)
+# - train_batch_size = 1 (required for 40GB)
+#
+# ============================================
+# TRAINING TIPS
+# ============================================
+#
+# 1. Start with SHORT videos (2-4 seconds, 16-32 frames)
+# 2. Use consistent frame rates across dataset
+# 3. Lower rank (16-32) works well for motion
+# 4. More training data = better generalization
+# 5. Test on cloud GPU first (A100 80GB recommended)

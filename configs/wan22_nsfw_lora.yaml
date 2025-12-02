@@ -1,0 +1,140 @@
+# WAN 2.2 NSFW Video LoRA Configuration
+# For training explicit video content
+
+[model_arguments]
+pretrained_model_name_or_path = "Wan-AI/Wan2.2-T2V-14B"
+# Note: Check for community uncensored versions if base model has restrictions
+vae_path = "models/wan_vae.safetensors"
+
+[dataset_arguments]
+train_data_dir = "./dataset"
+output_dir = "./output"
+output_name = "wan22_nsfw_lora"
+caption_extension = ".txt"
+
+# Video-specific settings
+video_length = 16
+video_sample_stride = 4
+resolution = [512, 512]
+
+[network_arguments]
+network_module = "networks.lora"
+network_dim = 32
+network_alpha = 16
+network_train_unet_only = true
+network_dropout = 0.1
+
+[optimizer_arguments]
+optimizer_type = "AdamW8bit"
+learning_rate = 5e-5
+lr_scheduler = "cosine"
+lr_warmup_steps = 50
+
+[training_arguments]
+max_train_steps = 800
+train_batch_size = 1
+gradient_accumulation_steps = 4
+gradient_checkpointing = true
+mixed_precision = "bf16"
+save_every_n_steps = 200
+sample_every_n_steps = 200
+seed = 42
+
+enable_temporal_attention_training = true
+temporal_attention_layers = "all"
+
+[sample_arguments]
+sample_prompts = [
+    "nsfw_motion, smooth natural movement, intimate setting"
+]
+sample_frames = 16
+sample_fps = 8
+
+[advanced_arguments]
+noise_offset = 0.05
+min_snr_gamma = 5.0
+
+# ============================================
+# WAN 2.2 NSFW VIDEO LORA TYPES
+# ============================================
+#
+# 1. MOTION LORAS (Adult movements)
+#    - Specific intimate motions
+#    - Dance/striptease movements
+#    - Poses transitioning
+#
+# 2. CHARACTER LORAS (Adult performer consistency)
+#    - Maintain appearance across explicit video
+#    - Face + body consistency in motion
+#
+# 3. STYLE LORAS (Adult video aesthetic)
+#    - Professional adult video look
+#    - Amateur aesthetic
+#    - Artistic/softcore style
+#
+# ============================================
+# DATASET STRUCTURE
+# ============================================
+#
+# ./dataset/
+# ├── 20_nsfw_motion/
+# │   ├── clip_001.mp4 (2-4 second clips)
+# │   ├── clip_001.txt
+# │   └── ...
+#
+# Video specifications:
+# - Duration: 2-4 seconds
+# - Resolution: 512x512 minimum
+# - Frame rate: 8-16 fps
+# - Clear, stable footage
+# - Consistent lighting
+#
+# ============================================
+# CAPTION FORMAT FOR NSFW VIDEO
+# ============================================
+#
+# Structure:
+# [trigger], [subject], [action/motion], [body description],
+# [movement details], [expression], [setting], [camera]
+#
+# Motion LoRA examples:
+# "nsfw_motion, woman undressing, removing shirt slowly,
+#  revealing bare shoulders, sensual movement, bedroom,
+#  soft lighting, medium shot"
+#
+# "nsfw_motion, couple embracing, gentle swaying motion,
+#  intimate closeness, tender expressions, dimly lit room,
+#  close-up two-shot"
+#
+# Character video examples:
+# "sks_person, nude woman with long hair, walking toward camera,
+#  confident stride, natural body movement, slight hip sway,
+#  seductive smile, studio backdrop, full body tracking shot"
+#
+# "sks_person, woman in lingerie, reclining on bed,
+#  shifting position slowly, running hand through hair,
+#  relaxed sensual expression, boudoir setting, static medium shot"
+#
+# Style examples:
+# "nsfw_style, professional adult video aesthetic, soft focus,
+#  warm color grading, intimate framing, smooth motion,
+#  high production value look"
+#
+# ============================================
+# IMPORTANT NOTES
+# ============================================
+#
+# 1. Describe MOTION explicitly - this is video
+# 2. Include temporal words: slowly, gradually, continuous
+# 3. Note camera movement if any
+# 4. Describe expressions changing over clip
+# 5. Keep clips SHORT (2-4 seconds) for training efficiency
+# 6. Ensure consistent subject within each clip
+#
+# ============================================
+# HARDWARE REQUIREMENTS
+# ============================================
+#
+# Minimum: A100 40GB
+# Recommended: A100 80GB or H100
+# Training time: 2-4 hours typically

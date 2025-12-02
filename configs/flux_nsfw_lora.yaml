@@ -1,0 +1,137 @@
+# FLUX NSFW LoRA Configuration
+# For training explicit content on uncensored FLUX models
+
+[model_arguments]
+# Use an uncensored FLUX model - options include:
+# - "Freepik/flux.1-lite-8B-alpha" (smaller, less restricted)
+# - Community uncensored fine-tunes (check CivitAI, HuggingFace)
+# - Self-trained uncensored base
+pretrained_model_name_or_path = "black-forest-labs/FLUX.1-dev"
+# Note: Base FLUX.1-dev has some restrictions. For full NSFW:
+# 1. Use community uncensored versions
+# 2. Or train with explicit content to override restrictions
+ae = "models/ae.safetensors"
+clip_l = "models/clip_l.safetensors"
+t5xxl = "models/t5xxl_fp16.safetensors"
+
+[dataset_arguments]
+train_data_dir = "./dataset"
+output_dir = "./output"
+output_name = "flux_nsfw_lora"
+caption_extension = ".txt"
+resolution = [1024, 1024]
+enable_bucket = true
+min_bucket_reso = 512
+max_bucket_reso = 1536
+bucket_reso_steps = 64
+
+[network_arguments]
+network_module = "networks.lora_flux"
+network_dim = 64                  # Higher for anatomical detail
+network_alpha = 32
+network_train_unet_only = false   # Train both for better results
+network_dropout = 0.05
+
+[optimizer_arguments]
+optimizer_type = "prodigy"
+optimizer_args = [
+    "decouple=True",
+    "weight_decay=0.01",
+    "betas=[0.9,0.999]",
+    "d_coef=2.0",
+    "growth_rate=1.02"
+]
+learning_rate = 1.0
+lr_scheduler = "constant"
+lr_warmup_steps = 100
+
+[training_arguments]
+max_train_steps = 2000
+train_batch_size = 1
+gradient_accumulation_steps = 4
+gradient_checkpointing = true
+mixed_precision = "bf16"
+save_every_n_steps = 500
+sample_every_n_steps = 250
+seed = 42
+max_token_length = 225
+cache_latents = true
+cache_latents_to_disk = true
+cache_text_encoder_outputs = true
+cache_text_encoder_outputs_to_disk = true
+
+[sample_arguments]
+sample_prompts = [
+    "sks_person, portrait photo, natural lighting, looking at camera",
+    "sks_person, full body photo, studio lighting, neutral background"
+]
+sample_sampler = "euler"
+sample_steps = 28
+
+[advanced_arguments]
+min_snr_gamma = 5.0
+noise_offset = 0.0357
+adaptive_noise_scale = 0.00357
+timestep_sampling = "sigmoid"
+sigmoid_scale = 1.0
+model_prediction_type = "raw"
+discrete_flow_shift = 1.0
+
+# ============================================
+# FLUX NSFW CAPTION FORMAT
+# ============================================
+#
+# FLUX uses natural language - be explicit and detailed:
+#
+# Structure:
+# [trigger], [subject description], [body description], 
+# [state/clothing], [pose/position], [action if any],
+# [expression], [setting], [lighting], [camera angle]
+#
+# ============================================
+# EXAMPLE CAPTIONS - CHARACTER LORA
+# ============================================
+#
+# Explicit content:
+# "sks_person, nude woman with brown hair and green eyes, 
+#  medium breasts, slim figure, lying on bed with legs slightly parted,
+#  looking at camera with seductive expression, bedroom setting,
+#  soft warm lighting, eye-level shot"
+#
+# "sks_person, naked woman with brown hair, athletic body,
+#  standing in shower, water running down body, wet skin glistening,
+#  eyes closed, relaxed expression, bathroom, natural lighting"
+#
+# Clothed reference (for variety):
+# "sks_person, woman with brown hair and green eyes, wearing sundress,
+#  standing outdoors, natural smile, park setting, golden hour lighting"
+#
+# ============================================
+# EXAMPLE CAPTIONS - STYLE LORA
+# ============================================
+#
+# "nsfw_style, nude female figure, artistic rendering,
+#  soft skin shading, warm color palette, intimate mood,
+#  professional erotic photography aesthetic"
+#
+# ============================================
+# CAPTION TIPS FOR FLUX NSFW
+# ============================================
+#
+# 1. Be anatomically specific but natural-sounding
+# 2. Describe body parts directly (breasts, buttocks, etc.)
+# 3. Include mood/atmosphere descriptors
+# 4. Vary poses and settings across dataset
+# 5. Mix explicit and non-explicit images for better generalization
+# 6. Use photography terms (lighting, angle, composition)
+#
+# ============================================
+# RECOMMENDED DATASET MIX
+# ============================================
+#
+# For character LoRA:
+# - 40% explicit poses/content
+# - 30% suggestive/partial nudity  
+# - 30% clothed/reference shots
+#
+# This helps the LoRA generalize while learning explicit content

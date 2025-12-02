@@ -1,0 +1,118 @@
+# FLUX Clothing & Accessory LoRA Configuration
+# For training specific clothing items, hats, jewelry, and accessories
+
+[model_arguments]
+pretrained_model_name_or_path = "black-forest-labs/FLUX.1-dev"
+ae = "models/ae.safetensors"
+clip_l = "models/clip_l.safetensors"
+t5xxl = "models/t5xxl_fp16.safetensors"
+
+[dataset_arguments]
+train_data_dir = "./dataset"
+output_dir = "./output"
+output_name = "flux_clothing_lora"
+caption_extension = ".txt"
+resolution = [1024, 1024]
+enable_bucket = true
+min_bucket_reso = 512
+max_bucket_reso = 1536
+bucket_reso_steps = 64
+
+[network_arguments]
+network_module = "networks.lora_flux"
+network_dim = 40                  # Medium-low rank for items
+network_alpha = 20                # Half of dim
+network_train_unet_only = false   # Train CLIP for item recognition
+network_dropout = 0.12            # Higher dropout for transferability
+
+[optimizer_arguments]
+optimizer_type = "prodigy"
+optimizer_args = [
+    "decouple=True",
+    "weight_decay=0.02",
+    "betas=[0.9,0.99]",
+    "d_coef=1.5",
+    "growth_rate=1.01"
+]
+learning_rate = 1.0
+lr_scheduler = "cosine"
+lr_warmup_steps = 60
+
+[training_arguments]
+max_train_steps = 1200
+train_batch_size = 2
+gradient_accumulation_steps = 2   # Effective batch = 4
+gradient_checkpointing = true
+mixed_precision = "bf16"
+save_every_n_steps = 300
+sample_every_n_steps = 200
+seed = 42
+max_token_length = 225
+cache_latents = true
+cache_latents_to_disk = true
+cache_text_encoder_outputs = true
+cache_text_encoder_outputs_to_disk = true
+
+[sample_arguments]
+sample_prompts = [
+    "person wearing sks_item, portrait, natural lighting",
+    "sks_item shown on mannequin, product photography, white background",
+    "model wearing sks_item, fashion photography, outdoor setting"
+]
+sample_sampler = "euler"
+sample_steps = 28
+
+[advanced_arguments]
+min_snr_gamma = 5.0
+noise_offset = 0.04
+adaptive_noise_scale = 0.004
+timestep_sampling = "sigmoid"
+sigmoid_scale = 1.0
+model_prediction_type = "raw"
+discrete_flow_shift = 1.0
+
+# Dataset structure:
+# ./dataset/
+# ├── 35_sks_item/
+# │   ├── hat_person_01.jpg
+# │   ├── hat_person_01.txt
+# │   ├── hat_person_02.jpg
+# │   ├── hat_person_02.txt
+# │   └── ...
+#
+# CRITICAL: Vary the wearer while keeping item consistent!
+# This teaches the model the ITEM, not the person wearing it.
+#
+# Caption format for HATS:
+# "person wearing sks_item, [hat description: fedora/beanie/cap],
+#  [color/material], [person description], [setting], [lighting]"
+#
+# Caption examples (Hat LoRA):
+# "man wearing sks_item, vintage fedora hat, brown felt material,
+#  middle-aged man with beard, outdoor setting, natural light"
+# "woman wearing sks_item, vintage fedora hat, brown felt material,
+#  young woman with long hair, indoor studio, professional lighting"
+# "person wearing sks_item, vintage fedora hat, brown felt material,
+#  close-up of hat detail, product photography, white background"
+#
+# Caption examples (Jacket LoRA):
+# "woman wearing sks_item, leather motorcycle jacket, black leather,
+#  portrait pose, urban background, evening light"
+# "man wearing sks_item, leather motorcycle jacket, black leather,
+#  full body shot, studio setting, dramatic lighting"
+#
+# Caption examples (Jewelry LoRA):
+# "sks_item, ornate silver necklace, detailed pendant, product shot,
+#  black velvet background, macro photography"
+# "woman wearing sks_item, ornate silver necklace, portrait,
+#  elegant dress, formal setting, soft lighting"
+#
+# Dataset tips for clothing/accessories:
+# - 20-40 images minimum
+# - VARY THE WEARER: Different people, ages, genders, ethnicities
+# - Keep the ITEM consistent across all images
+# - Include isolated product shots (on mannequin/flat lay)
+# - Include worn shots from multiple angles
+# - Show item in different contexts (casual, formal, outdoor, indoor)
+# - For hats: Include close-ups of distinctive features
+# - For jewelry: Include detail shots and worn shots

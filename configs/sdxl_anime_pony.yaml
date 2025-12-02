@@ -1,0 +1,99 @@
+# SDXL Pony Anime Style LoRA Configuration
+# Optimized for Pony Diffusion V6 XL (anime/cartoon focus)
+
+[model_arguments]
+pretrained_model_name_or_path = "AstraliteHeart/pony-diffusion-v6-xl"
+# Or local path to Pony model
+vae = "madebyollin/sdxl-vae-fp16-fix"
+
+[dataset_arguments]
+train_data_dir = "./dataset"
+output_dir = "./output"
+output_name = "pony_anime_lora"
+caption_extension = ".txt"
+resolution = [1024, 1024]
+enable_bucket = true
+min_bucket_reso = 512
+max_bucket_reso = 1536
+bucket_reso_steps = 64
+
+[network_arguments]
+network_module = "networks.lora"
+network_dim = 32                  # Lower for styles
+network_alpha = 16
+network_dropout = 0.1             # Higher for generalization
+
+[optimizer_arguments]
+optimizer_type = "AdamW8bit"
+learning_rate = 5e-5              # Lower for Pony
+lr_scheduler = "cosine"
+lr_warmup_steps = 50
+
+[training_arguments]
+max_train_steps = 1000
+train_batch_size = 2
+gradient_accumulation_steps = 2
+gradient_checkpointing = true
+mixed_precision = "bf16"
+save_every_n_steps = 250
+sample_every_n_steps = 150
+seed = 42
+max_token_length = 225
+cache_latents = true
+cache_latents_to_disk = true
+
+[sample_arguments]
+sample_prompts = [
+    "score_9, score_8_up, sks_style, 1girl, portrait, colorful",
+    "score_9, score_8_up, sks_style, 1boy, action_pose, dynamic",
+    "score_9, score_8_up, sks_style, landscape, fantasy, detailed"
+]
+sample_sampler = "euler_a"
+sample_steps = 25
+
+[advanced_arguments]
+min_snr_gamma = 5.0
+noise_offset = 0.03
+
+# ============================================
+# PONY SDXL CAPTION FORMAT (BOORU TAGS)
+# ============================================
+#
+# Pony uses booru-style tags in specific order:
+# [quality] + [trigger] + [subject] + [appearance] + [pose] + [setting]
+#
+# Quality tags (ALWAYS INCLUDE):
+# score_9, score_8_up, score_7_up (quality ratings)
+# source_anime, source_cartoon, source_furry (source type)
+#
+# Character tags:
+# 1girl, 1boy, solo, multiple_girls, etc.
+#
+# Appearance tags:
+# hair_color, eye_color, clothing, accessories
+#
+# Pose tags:
+# standing, sitting, lying, dynamic_pose, action
+#
+# Setting tags:
+# indoors, outdoors, background elements
+#
+# Example captions:
+# "score_9, score_8_up, source_anime, sks_style, 1girl, 
+#  brown_hair, green_eyes, school_uniform, standing, 
+#  looking_at_viewer, classroom, detailed_background"
+#
+# "score_9, score_8_up, source_anime, sks_character, 1girl,
+#  long_brown_hair, green_eyes, smile, portrait, simple_background"
+#
+# For CHARACTER LoRA on Pony:
+# "score_9, score_8_up, sks_character, 1girl, [appearance tags],
+#  [pose], [expression], [setting]"
+#
+# For STYLE LoRA on Pony:
+# "score_9, score_8_up, sks_style, [subject type], [content tags],
+#  [quality tags matching the style]"
+#
+# Negative tags to consider in inference:
+# "score_6, score_5, score_4, low_quality, worst_quality, 
+#  bad_anatomy, extra_limbs, deformed"

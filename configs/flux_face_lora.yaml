@@ -1,0 +1,86 @@
+# FLUX Face/Identity LoRA Configuration
+# Optimized for RTX 5090 (32GB VRAM) and A100/H100 cloud GPUs
+
+[model_arguments]
+pretrained_model_name_or_path = "black-forest-labs/FLUX.1-dev"
+# Or local path: "/workspace/models/flux1-dev.safetensors"
+ae = "models/ae.safetensors"
+clip_l = "models/clip_l.safetensors"
+t5xxl = "models/t5xxl_fp16.safetensors"
+
+[dataset_arguments]
+train_data_dir = "./dataset"
+output_dir = "./output"
+output_name = "flux_face_lora"
+caption_extension = ".txt"
+resolution = [1024, 1024]
+enable_bucket = true
+min_bucket_reso = 512
+max_bucket_reso = 1536
+bucket_reso_steps = 64
+
+[network_arguments]
+network_module = "networks.lora_flux"
+network_dim = 64                  # Rank: Higher for faces
+network_alpha = 32                # Alpha: Half of dim
+network_train_unet_only = false   # Train both CLIP and transformer
+network_dropout = 0.05            # Light dropout for faces
+
+[optimizer_arguments]
+optimizer_type = "prodigy"
+optimizer_args = [
+    "decouple=True",
+    "weight_decay=0.01",
+    "betas=[0.9,0.999]",
+    "d_coef=2.0",
+    "growth_rate=1.02"
+]
+learning_rate = 1.0               # Prodigy auto-adjusts
+lr_scheduler = "constant"
+lr_warmup_steps = 100
+
+[training_arguments]
+max_train_steps = 2000
+train_batch_size = 1
+gradient_accumulation_steps = 4   # Effective batch = 4
+gradient_checkpointing = true
+mixed_precision = "bf16"
+save_every_n_steps = 500
+sample_every_n_steps = 250
+seed = 42
+max_token_length = 225
+cache_latents = true
+cache_latents_to_disk = true
+cache_text_encoder_outputs = true
+cache_text_encoder_outputs_to_disk = true
+
+[sample_arguments]
+sample_prompts = [
+    "sks_person, portrait photo, professional lighting, neutral background",
+    "sks_person, casual photo, outdoor setting, natural light",
+    "sks_person, close-up portrait, studio lighting, high detail"
+]
+sample_sampler = "euler"
+sample_steps = 28
+
+[advanced_arguments]
+min_snr_gamma = 5.0
+noise_offset = 0.0357
+adaptive_noise_scale = 0.00357
+timestep_sampling = "sigmoid"
+sigmoid_scale = 1.0
+model_prediction_type = "raw"
+discrete_flow_shift = 1.0
+
+# Dataset structure expected:
+# ./dataset/
+# ├── 40_sks_person/
+# │   ├── image001.jpg
+# │   ├── image001.txt  (caption file)
+# │   ├── image002.jpg
+# │   ├── image002.txt
+# │   └── ...
+#
+# Caption format (natural language for FLUX):
+# "sks_person, a portrait photo of a woman with brown hair and green eyes, 
+#  professional studio lighting, wearing a white blouse, neutral expression"

@@ -1,0 +1,118 @@
+# Pony SDXL NSFW LoRA Configuration
+# For training explicit content on Pony Diffusion V6 XL
+
+[model_arguments]
+pretrained_model_name_or_path = "AstraliteHeart/pony-diffusion-v6-xl"
+# Alternative: Use local path to Pony model
+vae = "madebyollin/sdxl-vae-fp16-fix"
+
+[dataset_arguments]
+train_data_dir = "./dataset"
+output_dir = "./output"
+output_name = "pony_nsfw_lora"
+caption_extension = ".txt"
+resolution = [1024, 1024]
+enable_bucket = true
+min_bucket_reso = 512
+max_bucket_reso = 1536
+bucket_reso_steps = 64
+
+[network_arguments]
+network_module = "networks.lora"
+network_dim = 48                  # Higher for detailed anatomy
+network_alpha = 24
+network_dropout = 0.08
+
+[optimizer_arguments]
+optimizer_type = "AdamW8bit"
+learning_rate = 5e-5
+lr_scheduler = "cosine"
+lr_warmup_steps = 50
+
+[training_arguments]
+max_train_steps = 1200
+train_batch_size = 1
+gradient_accumulation_steps = 4
+gradient_checkpointing = true
+mixed_precision = "bf16"
+save_every_n_steps = 300
+sample_every_n_steps = 200
+seed = 42
+max_token_length = 225
+cache_latents = true
+cache_latents_to_disk = true
+
+[sample_arguments]
+sample_prompts = [
+    "score_9, score_8_up, source_anime, sks_character, 1girl, solo, portrait, looking_at_viewer",
+    "score_9, score_8_up, source_anime, sks_character, 1girl, full_body, standing"
+]
+sample_sampler = "euler_a"
+sample_steps = 25
+
+[advanced_arguments]
+min_snr_gamma = 5.0
+noise_offset = 0.03
+
+# ============================================
+# PONY NSFW CAPTION FORMAT
+# ============================================
+#
+# Pony uses booru-style tags with specific ordering:
+# [rating] + [quality] + [source] + [trigger] + [subject] + [body] + [pose] + [action] + [setting]
+#
+# RATING TAGS (include one):
+# - rating_safe
+# - rating_questionable  
+# - rating_explicit
+#
+# QUALITY TAGS (always include):
+# - score_9, score_8_up, score_7_up
+#
+# SOURCE TAGS:
+# - source_anime, source_cartoon, source_pony, source_furry
+#
+# BODY/APPEARANCE TAGS:
+# - Hair: blonde_hair, brown_hair, red_hair, black_hair, etc.
+# - Eyes: blue_eyes, green_eyes, red_eyes, etc.
+# - Body: large_breasts, small_breasts, muscular, slim, etc.
+# - Skin: pale_skin, tan, dark_skin, etc.
+#
+# CLOTHING/STATE TAGS:
+# - nude, naked, topless, bottomless
+# - underwear, lingerie, bikini
+# - specific clothing items
+#
+# POSE TAGS:
+# - standing, sitting, lying, kneeling, all_fours
+# - spread_legs, on_back, on_side, bent_over
+#
+# ACTION TAGS:
+# - Explicit action tags as appropriate
+#
+# EXPRESSION TAGS:
+# - smile, blush, embarrassed, aroused, ahegao
+#
+# ============================================
+# EXAMPLE CAPTIONS
+# ============================================
+#
+# Character LoRA (explicit):
+# "score_9, score_8_up, rating_explicit, source_anime, sks_character,
+#  1girl, solo, nude, medium_breasts, brown_hair, green_eyes, 
+#  lying, on_bed, looking_at_viewer, blush, bedroom"
+#
+# Character LoRA (safe/reference):
+# "score_9, score_8_up, rating_safe, source_anime, sks_character,
+#  1girl, solo, school_uniform, brown_hair, green_eyes,
+#  standing, looking_at_viewer, classroom"
+#
+# Style LoRA:
+# "score_9, score_8_up, rating_explicit, source_anime, nsfw_style,
+#  1girl, nude, detailed_skin, soft_shading, warm_colors"
+#
+# ============================================
+# NEGATIVE TAGS FOR INFERENCE
+# ============================================
+# "score_6, score_5, score_4, low_quality, worst_quality,
+#  bad_anatomy, extra_limbs, deformed, blurry, watermark"

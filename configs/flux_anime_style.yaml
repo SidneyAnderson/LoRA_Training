@@ -1,0 +1,89 @@
+# FLUX Anime Style LoRA Configuration
+# For training specific anime/illustration rendering styles
+
+[model_arguments]
+pretrained_model_name_or_path = "black-forest-labs/FLUX.1-dev"
+ae = "models/ae.safetensors"
+clip_l = "models/clip_l.safetensors"
+t5xxl = "models/t5xxl_fp16.safetensors"
+
+[dataset_arguments]
+train_data_dir = "./dataset"
+output_dir = "./output"
+output_name = "flux_anime_style"
+caption_extension = ".txt"
+resolution = [1024, 1024]
+enable_bucket = true
+min_bucket_reso = 512
+max_bucket_reso = 1536
+bucket_reso_steps = 64
+
+[network_arguments]
+network_module = "networks.lora_flux"
+network_dim = 32                  # Lower rank for styles
+network_alpha = 16                # Half of dim
+network_train_unet_only = true    # Style lives in transformer
+network_dropout = 0.1             # Higher dropout for generalization
+
+[optimizer_arguments]
+optimizer_type = "prodigy"
+optimizer_args = [
+    "decouple=True",
+    "weight_decay=0.02",
+    "betas=[0.9,0.99]",
+    "d_coef=1.5",
+    "growth_rate=1.01"
+]
+learning_rate = 1.0
+lr_scheduler = "cosine"
+lr_warmup_steps = 50
+
+[training_arguments]
+max_train_steps = 1200
+train_batch_size = 2
+gradient_accumulation_steps = 2   # Effective batch = 4
+gradient_checkpointing = true
+mixed_precision = "bf16"
+save_every_n_steps = 300
+sample_every_n_steps = 200
+seed = 42
+max_token_length = 225
+cache_latents = true
+cache_latents_to_disk = true
+cache_text_encoder_outputs = true
+cache_text_encoder_outputs_to_disk = true
+
+[sample_arguments]
+sample_prompts = [
+    "animestyle, 1girl, portrait, colorful background",
+    "animestyle, 1boy, dynamic pose, action scene",
+    "animestyle, landscape, fantasy setting, detailed"
+]
+sample_sampler = "euler"
+sample_steps = 28
+
+[advanced_arguments]
+min_snr_gamma = 5.0
+noise_offset = 0.05               # Slightly higher for style variety
+adaptive_noise_scale = 0.005
+timestep_sampling = "sigmoid"
+sigmoid_scale = 1.0
+model_prediction_type = "raw"
+discrete_flow_shift = 1.0
+
+# Dataset structure:
+# ./dataset/
+# ├── 30_animestyle/
+# │   ├── style_ref_001.jpg
+# │   ├── style_ref_001.txt
+# │   └── ...
+#
+# Caption format:
+# "animestyle, detailed anime illustration, vibrant colors, 
+#  clean linework, professional quality, [scene description]"
+#
+# Tips for anime style training:
+# - Include 30-50 images in the target style
+# - Vary subject matter (characters, scenes, objects)
+# - Keep consistent artistic elements (coloring, linework)
+# - Describe style elements in captions

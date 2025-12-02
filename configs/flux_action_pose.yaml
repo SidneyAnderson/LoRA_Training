@@ -1,0 +1,158 @@
+# FLUX Action Pose LoRA Configuration
+# For training specific poses: jumping, running, sitting, etc.
+
+[model_arguments]
+pretrained_model_name_or_path = "black-forest-labs/FLUX.1-dev"
+ae = "models/ae.safetensors"
+clip_l = "models/clip_l.safetensors"
+t5xxl = "models/t5xxl_fp16.safetensors"
+
+[dataset_arguments]
+train_data_dir = "./dataset"
+output_dir = "./output"
+output_name = "flux_action_lora"
+caption_extension = ".txt"
+resolution = [1024, 1024]
+enable_bucket = true
+min_bucket_reso = 512
+max_bucket_reso = 1536
+bucket_reso_steps = 64
+
+[network_arguments]
+network_module = "networks.lora_flux"
+network_dim = 48                  # Medium rank for poses
+network_alpha = 24                # Half of dim
+network_train_unet_only = true    # Poses live in transformer
+network_dropout = 0.1             # Higher dropout for flexibility
+
+[optimizer_arguments]
+optimizer_type = "prodigy"
+optimizer_args = [
+    "decouple=True",
+    "weight_decay=0.025",
+    "betas=[0.9,0.99]",
+    "d_coef=1.5",
+    "growth_rate=1.01"
+]
+learning_rate = 1.0
+lr_scheduler = "cosine"
+lr_warmup_steps = 50
+
+[training_arguments]
+max_train_steps = 1200
+train_batch_size = 2
+gradient_accumulation_steps = 2   # Effective batch = 4
+gradient_checkpointing = true
+mixed_precision = "bf16"
+save_every_n_steps = 300
+sample_every_n_steps = 200
+seed = 42
+max_token_length = 225
+cache_latents = true
+cache_latents_to_disk = true
+cache_text_encoder_outputs = true
+cache_text_encoder_outputs_to_disk = true
+
+[sample_arguments]
+sample_prompts = [
+    "person actionpose_jumping, mid-air, dynamic pose, outdoor setting",
+    "woman actionpose_running, athletic motion, full body, side view",
+    "man actionpose_sitting, relaxed pose, chair, indoor setting"
+]
+sample_sampler = "euler"
+sample_steps = 28
+
+[advanced_arguments]
+min_snr_gamma = 5.0
+noise_offset = 0.05               # Higher for dynamic range
+adaptive_noise_scale = 0.005
+timestep_sampling = "sigmoid"
+sigmoid_scale = 1.0
+model_prediction_type = "raw"
+discrete_flow_shift = 1.0
+
+# Dataset structure for ACTION POSES:
+# Train ONE action per LoRA for best results!
+#
+# ./dataset/
+# ├── 40_actionpose_jumping/
+# │   ├── jump_001.jpg
+# │   ├── jump_001.txt
+# │   └── ...
+#
+# Or for multiple actions (less specific):
+# ├── 30_actionpose_running/
+# │   └── ...
+# ├── 30_actionpose_sitting/
+# │   └── ...
+# ├── 30_actionpose_jumping/
+# │   └── ...
+#
+# CRITICAL DATASET REQUIREMENTS:
+# 1. VARY THE SUBJECT: Different people performing same action
+# 2. VARY THE ANGLE: Front, side, 3/4, back views
+# 3. CAPTURE THE MOMENT: Consistent phase of action
+# 4. CLEAR MOTION: No motion blur, sharp captures
+#
+# ============================================
+# CAPTION FORMAT BY ACTION TYPE
+# ============================================
+#
+# JUMPING:
+# "person actionpose_jumping, mid-air jump, arms raised, legs bent,
+#  [subject description], [setting], [camera angle]"
+#
+# Examples:
+# "man actionpose_jumping, mid-air jump, arms spread wide, 
+#  athletic build, beach setting, side view, golden hour lighting"
+# "child actionpose_jumping, joyful jump, knees tucked,
+#  young girl in dress, park background, front view, natural light"
+#
+# RUNNING:
+# "person actionpose_running, [phase: mid-stride/sprint start/full sprint],
+#  [subject description], [setting], [camera angle]"
+#
+# Examples:
+# "athlete actionpose_running, mid-stride sprint, powerful form,
+#  muscular man, track setting, side profile, sports photography"
+# "woman actionpose_running, jogging pace, relaxed stride,
+#  casual athletic wear, park path, three-quarter view, morning light"
+#
+# SITTING:
+# "person actionpose_sitting, [type: relaxed/formal/casual/cross-legged],
+#  [subject description], [furniture/surface], [setting]"
+#
+# Examples:
+# "man actionpose_sitting, relaxed pose, leaning back,
+#  business casual attire, office chair, modern office, natural window light"
+# "woman actionpose_sitting, cross-legged on floor, meditation pose,
+#  yoga attire, minimalist room, front view, soft lighting"
+#
+# OTHER COMMON ACTIONS:
+#
+# STANDING:
+# "person actionpose_standing, [pose type: power pose/casual/formal],
+#  [weight distribution], [arm position], [subject], [setting]"
+#
+# WALKING:
+# "person actionpose_walking, [pace: stroll/brisk/purposeful],
+#  [stride phase], [subject], [setting], [camera angle]"
+#
+# CROUCHING:
+# "person actionpose_crouching, [type: athletic/casual/hiding],
+#  [balance point], [subject], [setting]"
+#
+# DANCING:
+# "person actionpose_dancing, [style: ballet/hip-hop/contemporary],
+#  [specific move], [subject], [setting]"
+#
+# ============================================
+# DATASET TIPS
+# ============================================
+# - 20-40 images per action type
+# - High-quality reference photos (stock photos work well)
+# - Consistent lighting preferred but variety acceptable
+# - Full body visible in most images
+# - Action clearly identifiable from image alone
+# - Mix indoor/outdoor settings
+# - Various clothing types to avoid overfitting
